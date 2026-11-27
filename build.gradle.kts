@@ -50,7 +50,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(bytecodeJavaVersion.get())
 }
 
-tasks.jar { archiveFileName.set("MiraSeasons-${project.version}.jar") }
+tasks.jar { archiveFileName.set("MiraSeasons_1.18.2.jar") }
 
 tasks.processResources {
     filesMatching("plugin.yml") { expand("version" to project.version) }
