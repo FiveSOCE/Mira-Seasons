@@ -2,30 +2,20 @@
 
 Plugin for the Mira Paper server suite.
 
-The sections below cover version-specific downloads, dependencies, commands, permissions and plugin features for the Mira server ecosystem.
-
 ## Downloads and compatibility
 
 | Server target | Java | Final JAR name | Download |
 | --- | --- | --- | --- |
 | **Paper 1.18.2** | 17 | `MiraSeasons_1.18.2.jar` | [Download 1.18.2 JAR](https://github.com/FiveSOCE/Mira-Seasons/releases/download/dev-1.18.2/MiraSeasons_1.18.2.jar) |
-| **Paper 1.21.11–26.2** | Java 21 baseline; Paper 26.2 may require Java 25 | Not released | Not released |
+| **Paper 1.21.11–26.2** | Java 21 baseline; Paper 26.2 may require Java 25 | Not yet published | Not yet published |
 
-Install only one versioned JAR. Release assets are published; complete in-game compatibility is not implied by compilation.
+**Build status:** Version-specific direct links are provided where published. A GitHub Actions or Releases link means the corresponding versioned JAR has not been verified. Compilation alone does not establish in-game compatibility; intermediate versions 1.19–1.21.10 remain unverified unless specifically documented.
+
+**Installation:** Back up plugin data, remove older JAR copies and install only the build matching your server. Never install both builds together.
 
 [Legacy source](https://github.com/FiveSOCE/Mira-Seasons/tree/compat/1.18.2) · [Modern source](https://github.com/FiveSOCE/Mira-Seasons) · [All releases](https://github.com/FiveSOCE/Mira-Seasons/releases)
 
-## Download
-
-**Latest compatibility release: v0.1.2**
-
-[**Download MiraSeasons-0.1.2.jar**](https://github.com/FiveSOCE/Mira-Seasons/releases/download/v0.1.2/MiraSeasons-0.1.2.jar)
-
-[View all releases](https://github.com/FiveSOCE/Mira-Seasons/releases)
-
-MiraSeasons is the server-wide season lifecycle system for the Mira Paper server suite. It provides one authoritative active season, persistent start/end times, archived completed seasons and winner records for other Mira systems to reference.
-
-## Requirements / Dependencies
+## Dependencies and installation
 
 - Paper 1.21.11
 - Java 21
