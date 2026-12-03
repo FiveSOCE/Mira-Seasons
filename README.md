@@ -31,3 +31,11 @@ The existing lifecycle events and Core service retain their legacy Java API type
 ## Integrated reset workflow
 
 The coordinator recognizes the narrow owning-plugin validateSeasonReset/resetSeasonData bridge. World targets belong to ValkyriaWorlds. After other targets complete, Seasons persists WAITING_FOR_WORLDS and requests shutdown. Run the Worlds JAR offline with `java -jar plugins/ValkyriaWorlds_1.21.11-26.3.jar . season-restore`, then restart using the guarded launcher. Run `/season reset preview` and `/season reset confirm` again to validate the season-bound receipt before `/season start`. Core economy scope and Warps classifications require explicit configuration. All handlers and the full workflow require live integration tests. Do not use on production data until tested.
+
+[Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar)
+
+## Seasons integration verification (modern build)
+
+v0.2.1 compiles against Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
+
+Use only on a disposable staging server until full integration testing passes.
