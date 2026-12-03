@@ -1,14 +1,14 @@
 # ValkyriaSeasons
 
-Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.1 source, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
+Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.1, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
 
 ## Downloads and compatibility
 
 | Server target | Java | Final JAR name | Download |
 | --- | --- | --- | --- |
-| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download published v0.3.0 JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
+| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download v0.3.1 JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** v0.3.1 source pending CI; download remains the previous published build.
+**Build status:** v0.3.1 passed ([CI run 47140971713](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47140971713)), source `7492c4159c767dc4c200c12bb6cc861c09bc1bb7`. Both Paper compatibility jobs, packaging and release publication passed. Published JAR SHA-256: `ffa176e809c03042db3236dfce2c60d409f6166d3b3d790d018828f590624ed8`. Live integration testing remains outstanding.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -37,7 +37,7 @@ Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManage
 No arbitrary directory deletion, wildcard targets or command execution. LuckPerms, ranks, entitlements, ResetVault, cosmetics, tags, punishments, reports, staff permissions, configurations, lifetime statistics and season history are excluded. These protections are architectural, not an OS sandbox.
 
 ## Development status
-Coordinator and all 17 owning-plugin reset targets implemented at source level. v0.3.0 compilation and publication passed. Full live integration testing, including the offline world restore workflow, remains outstanding. Standings snapshots, automatic winner selection and admin GUI are not fully implemented. Not approved for production resets.
+Coordinator and all 17 owning-plugin reset targets implemented at source level. v0.3.1 compilation and publication passed. Full live integration testing, including the offline world restore workflow, remains outstanding. Standings snapshots, automatic winner selection and admin GUI are not fully implemented. Not approved for production resets.
 
 The existing lifecycle events and Core service retain their legacy Java API types for compatibility. Placeholder identifier: valkyriaseasons.
 
@@ -53,6 +53,6 @@ Optional `world-reset.mode: automatic` retains ValkyriaWorlds integration. After
 
 ## Seasons integration verification (modern build)
 
-v0.3.0 targets Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
+v0.3.1 targets Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
 
 Use only on a disposable staging server until full integration testing passes.
