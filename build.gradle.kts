@@ -4,7 +4,7 @@ import java.security.MessageDigest
 plugins { java }
 
 group = "com.valkyria"
-version = "0.2.0"
+version = "0.2.1"
 
 repositories {
     mavenCentral()
@@ -12,8 +12,8 @@ repositories {
     maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
 }
 
-val miraCoreVersion = "0.2.0"
-val miraCoreSha256 = "a5d69d19c669a691bdef04738bb38b77b140336fc1b1e2bbebca7e37e9e468ce"
+val miraCoreVersion = "0.6.2"
+val miraCoreSha256 = "dded5deba971e1450ad50b4ac4b01b06af3679f85c27e7faa615f3dc2910983d"
 val miraCoreJar = layout.projectDirectory.file("libs/MiraCore-$miraCoreVersion.jar").asFile
 
 fun sha256(file: File): String {
