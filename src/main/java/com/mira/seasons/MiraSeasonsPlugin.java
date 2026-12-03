@@ -32,7 +32,7 @@ public class MiraSeasonsPlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         core = MiraCoreProvider.require();
-        resets = new com.valkyria.seasons.ResetCoordinator(this);
+        resets = new com.valkyria.seasons.ResetCoordinator(this, core.maintenance());
         seasons = new SeasonService(this);
         if(seasons.current().isEmpty() && !seasons.all().isEmpty()) resets.ended(seasons.all().getFirst().id());
         getServer().getServicesManager().register(MiraSeasonsApi.class, seasons, this, ServicePriority.Normal);

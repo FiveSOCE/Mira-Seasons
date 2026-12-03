@@ -22,12 +22,16 @@ public final class ResetCoordinator implements Listener {
  private final EnumSet<Target> completed=EnumSet.noneOf(Target.class);
  private String failure="";
  private boolean previewed;
+ private final com.mira.core.api.MaintenanceService coreMaintenance;
+ private boolean ownsMaintenance;
+ private String maintenanceReason(){return "Season "+season+" ended. Preparing the next season.";}
  // Owning modules expose a narrow public method; no arbitrary commands or paths.
  private record Bridge(Plugin owner,Target target) implements SeasonResetHandler {
   public void validate(String id)throws Exception{owner.getClass().getMethod("validateSeasonReset",String.class,String.class).invoke(owner,target.name(),id);}
   public void reset(String id)throws Exception{owner.getClass().getMethod("resetSeasonData",String.class,String.class).invoke(owner,target.name(),id);}
  }
- public ResetCoordinator(JavaPlugin plugin){
+ public ResetCoordinator(JavaPlugin plugin, com.mira.core.api.MaintenanceService coreMaintenance){
+  this.coreMaintenance=Objects.requireNonNull(coreMaintenance);
   this.plugin=plugin;stateFile=new File(plugin.getDataFolder(),"reset-state.yml");
   YamlConfiguration y=new YamlConfiguration();
   try{
@@ -36,27 +40,48 @@ public final class ResetCoordinator implements Listener {
    season=y.getString("season","");
    for(String t:y.getStringList("completed"))completed.add(Target.valueOf(t));
    failure=y.getString("failure","");
+   ownsMaintenance=y.getBoolean("owns-core-maintenance",false);
    if(phase==Phase.RESETTING){phase=Phase.FAILED;failure="Interrupted reset; review handlers before retry.";}
   }catch(Exception e){phase=Phase.FAILED;season="";failure="Unreadable reset journal; administrator repair required.";}
   plugin.getServer().getPluginManager().registerEvents(this,plugin);
+  if(maintenance())ensureCoreMaintenance();
+  else releaseCoreMaintenance();
+  Bukkit.getScheduler().runTaskTimer(plugin,()->{if(maintenance())ensureCoreMaintenance();},20L,20L);
  }
  private void persist(){
   YamlConfiguration y=new YamlConfiguration();y.set("phase",phase.name());y.set("season",season);
-  y.set("completed",completed.stream().map(Enum::name).toList());y.set("failure",failure);
+  y.set("completed",completed.stream().map(Enum::name).toList());y.set("failure",failure);y.set("owns-core-maintenance",ownsMaintenance);
   try{AtomicYaml.save(y,stateFile);}catch(IOException e){phase=Phase.FAILED;throw new IllegalStateException("Cannot persist reset journal",e);}
  }
  public boolean maintenance(){return phase==Phase.MAINTENANCE||phase==Phase.RESETTING||phase==Phase.WAITING_FOR_WORLDS||phase==Phase.FAILED||phase==Phase.PREPARED;}
  public boolean canStart(){return phase==Phase.INITIAL||phase==Phase.PREPARED;}
- public void started(){phase=Phase.ACTIVE;previewed=false;persist();}
+ private void ensureCoreMaintenance(){
+  if(coreMaintenance.enabled())return;
+  ownsMaintenance=true;persist();
+  coreMaintenance.clearSchedule("ValkyriaSeasons");
+  coreMaintenance.enable("ValkyriaSeasons",maintenanceReason());
+ }
+ private void releaseCoreMaintenance(){
+  if(!ownsMaintenance)return;
+  if(coreMaintenance.enabled()&&coreMaintenance.reason().orElse("").equals(maintenanceReason()))
+   coreMaintenance.disable("ValkyriaSeasons");
+  ownsMaintenance=false;persist();
+ }
+ public void started(){phase=Phase.ACTIVE;previewed=false;persist();releaseCoreMaintenance();}
  public void ended(String id){
-  if(id.equals(season)&&maintenance())return;
+  if(id.equals(season)&&maintenance()){ensureCoreMaintenance();return;}
   if(maintenance())throw new IllegalStateException("Another reset is already pending");
   season=id;phase=Phase.MAINTENANCE;completed.clear();failure="";previewed=false;persist();
-  for(Player p:Bukkit.getOnlinePlayers())p.kickPlayer("Season ended. Server is preparing the next map.");
+  ensureCoreMaintenance();
  }
  @EventHandler(priority=EventPriority.HIGHEST)
  public void login(PlayerLoginEvent e){
-  if(maintenance())e.disallow(PlayerLoginEvent.Result.KICK_OTHER,"Season maintenance in progress.");
+  if(!maintenance())return;
+  if(phase==Phase.RESETTING||phase==Phase.WAITING_FOR_WORLDS||phase==Phase.FAILED){
+   e.disallow(PlayerLoginEvent.Result.KICK_OTHER,"Season reset in progress or requires recovery.");return;
+  }
+  // Core owns ordinary maintenance access and MOTD. Fail closed if it was manually disabled.
+  if(!coreMaintenance.enabled())e.disallow(PlayerLoginEvent.Result.KICK_OTHER,"Season maintenance is being restored.");
  }
  private static boolean world(Target t){return t==Target.OVERWORLD||t==Target.NETHER||t==Target.END;}
  private Plugin worlds(){
@@ -104,7 +129,8 @@ public final class ResetCoordinator implements Listener {
    if(!a[1].equalsIgnoreCase("confirm")||!previewed){s.sendMessage("Run /season reset preview first.");return true;}
    previewed=false;
    if(!(s instanceof org.bukkit.command.ConsoleCommandSender)){s.sendMessage("Run confirmation from the server console during maintenance.");return true;}
-   if(!Bukkit.getOnlinePlayers().isEmpty())throw new IllegalStateException("Players are still connected");
+   if(!Bukkit.getOnlinePlayers().isEmpty()){s.sendMessage("All players, including maintenance bypass users, must disconnect before confirmation. Run preview again when empty.");return true;}
+   ensureCoreMaintenance();
    for(Target t:Target.values())if(!completed.contains(t)){
     if(!handlers.containsKey(t))throw new IllegalStateException("Missing handler: "+t);
     handlers.get(t).validate(season);

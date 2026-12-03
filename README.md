@@ -1,6 +1,6 @@
 # ValkyriaSeasons
 
-Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.1, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
+Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2 source, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
 
 ## Downloads and compatibility
 
@@ -8,7 +8,7 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.1, Pape
 | --- | --- | --- | --- |
 | **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** Passed ([CI run 47098300907](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47098300907)), source `79efdcf14a4c28b26be3feed78c760c181d825bc`. Published JAR SHA-256: `1dfc0b98d668ac4a7ff5c7942d49a505acf5d171ae0332901cb515d50048a370`. Live integration testing remains outstanding.
+**Build status:** v0.2.2 maintenance integration pending CI verification; download remains the last published build until CI succeeds.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -23,7 +23,11 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.1, Pape
 - /season reset preview: show fixed target list and handler availability
 - /season reset confirm: console only; all handlers must validate before any reset
 
-Permission: valkyriaseasons.admin (OP). Confirmation is intentionally console-only because maintenance disconnects all players.
+Permission: valkyriaseasons.admin (OP). Confirmation is console-only and requires an empty server, including maintenance bypass users.
+
+## Core maintenance integration
+
+Season end (manual or automatic) activates ValkyriaCore maintenance and its configured MOTD. Core kicks all connected players once; users with Core's configured bypass permission (default `miracore.maintenance.bypass`, OP by default) may rejoin during ordinary season maintenance and after preparation. During reset, offline world restoration or failed-reset recovery, all logins remain blocked. Disconnect bypass users before console reset confirmation. Starting the next season releases only maintenance owned by Seasons, not independently enabled maintenance. If Core maintenance is manually disabled while a season reset is pending, Seasons restores it. Existing Core maintenance schedules are cleared when Seasons takes ownership.
 
 ## Reset contract
 Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManager or expose the narrow validateSeasonReset/resetSeasonData bridge. The fixed enum identifies the allowed owner and target. Missing or duplicate handlers block reset. Handlers must be idempotent, validate before execution, persist their own data and never access protected data. Completed targets are journalled. Restart during reset keeps maintenance active; retry requires a fresh preview.
