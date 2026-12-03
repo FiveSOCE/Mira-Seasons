@@ -22,6 +22,11 @@ public final class ResetCoordinator implements Listener {
  private final EnumSet<Target> completed=EnumSet.noneOf(Target.class);
  private String failure="";
  private boolean previewed;
+ // Owning modules expose a narrow public method; no arbitrary commands or paths.
+ private record Bridge(Plugin owner,Target target) implements SeasonResetHandler {
+  public void validate(String id)throws Exception{owner.getClass().getMethod("validateSeasonReset",String.class,String.class).invoke(owner,target.name(),id);}
+  public void reset(String id)throws Exception{owner.getClass().getMethod("resetSeasonData",String.class,String.class).invoke(owner,target.name(),id);}
+ }
  public ResetCoordinator(JavaPlugin plugin){
   this.plugin=plugin;stateFile=new File(plugin.getDataFolder(),"reset-state.yml");
   YamlConfiguration y=new YamlConfiguration();
@@ -59,6 +64,11 @@ public final class ResetCoordinator implements Listener {
    SeasonResetHandler h=reg.getProvider();Target t=h.target();
    if(t==null||!reg.getPlugin().isEnabled()||!t.owner().equals(reg.getPlugin().getName()))continue;
    if(out.putIfAbsent(t,h)!=null)throw new IllegalStateException("Duplicate handler for "+t);
+  }
+  for(Target t:Target.values())if(!out.containsKey(t)){
+   Plugin owner=Bukkit.getPluginManager().getPlugin(t.owner());
+   if(owner==null||!owner.isEnabled())continue;
+   try{owner.getClass().getMethod("validateSeasonReset",String.class,String.class);owner.getClass().getMethod("resetSeasonData",String.class,String.class);out.put(t,new Bridge(owner,t));}catch(NoSuchMethodException ignored){}
   }
   return out;
  }
