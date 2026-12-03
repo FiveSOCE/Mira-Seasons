@@ -14,7 +14,7 @@ import java.io.*;
 import java.util.*;
 
 public final class ResetCoordinator implements Listener {
- private enum Phase { INITIAL, ACTIVE, MAINTENANCE, RESETTING, FAILED, PREPARED }
+ private enum Phase { INITIAL, ACTIVE, MAINTENANCE, RESETTING, WAITING_FOR_WORLDS, FAILED, PREPARED }
  private final JavaPlugin plugin;
  private final File stateFile;
  private Phase phase;
@@ -45,7 +45,7 @@ public final class ResetCoordinator implements Listener {
   y.set("completed",completed.stream().map(Enum::name).toList());y.set("failure",failure);
   try{AtomicYaml.save(y,stateFile);}catch(IOException e){phase=Phase.FAILED;throw new IllegalStateException("Cannot persist reset journal",e);}
  }
- public boolean maintenance(){return phase==Phase.MAINTENANCE||phase==Phase.RESETTING||phase==Phase.FAILED||phase==Phase.PREPARED;}
+ public boolean maintenance(){return phase==Phase.MAINTENANCE||phase==Phase.RESETTING||phase==Phase.WAITING_FOR_WORLDS||phase==Phase.FAILED||phase==Phase.PREPARED;}
  public boolean canStart(){return phase==Phase.INITIAL||phase==Phase.PREPARED;}
  public void started(){phase=Phase.ACTIVE;previewed=false;persist();}
  public void ended(String id){
@@ -57,6 +57,20 @@ public final class ResetCoordinator implements Listener {
  @EventHandler(priority=EventPriority.HIGHEST)
  public void login(PlayerLoginEvent e){
   if(maintenance())e.disallow(PlayerLoginEvent.Result.KICK_OTHER,"Season maintenance in progress.");
+ }
+ private static boolean world(Target t){return t==Target.OVERWORLD||t==Target.NETHER||t==Target.END;}
+ private Plugin worlds(){
+  Plugin w=Bukkit.getPluginManager().getPlugin("ValkyriaWorlds");
+  if(w==null||!w.isEnabled())throw new IllegalStateException("ValkyriaWorlds unavailable");
+  return w;
+ }
+ private boolean worldComplete()throws Exception{
+  Plugin w=worlds();
+  return Boolean.TRUE.equals(w.getClass().getMethod("seasonRestoreComplete",String.class).invoke(w,season));
+ }
+ private void requestWorlds()throws Exception{
+  Plugin w=worlds();
+  w.getClass().getMethod("requestSeasonRestore",String.class).invoke(w,season);
  }
  private Map<Target,SeasonResetHandler> handlers(){
   Map<Target,SeasonResetHandler> out=new EnumMap<>(Target.class);
@@ -97,6 +111,12 @@ public final class ResetCoordinator implements Listener {
    }
    phase=Phase.RESETTING;failure="";persist();
    for(Target t:Target.values())if(!completed.contains(t)){
+    if(world(t)&&!worldComplete()){
+     phase=Phase.WAITING_FOR_WORLDS;persist();
+     requestWorlds();
+     s.sendMessage("World restoration requested. Run the offline helper season-restore after shutdown; restart and repeat preview/confirm.");
+     return true;
+    }
     handlers.get(t).reset(season);
     completed.add(t);persist();
    }

@@ -27,3 +27,7 @@ No arbitrary directory deletion, wildcard targets or command execution. LuckPerm
 Coordinator and API implemented; actual owning-plugin handlers are NOT implemented yet. No world deletion or economy reset code is included. All missing handlers block the reset, so this build is not ready for production season transitions. Standings snapshots, automatic winner selection, admin GUI and world preparation remain outstanding. Runtime tests required.
 
 The existing lifecycle events and Core service retain their legacy Java API types for compatibility. Placeholder identifier: valkyriaseasons.
+
+## Integrated reset workflow
+
+The coordinator recognizes the narrow owning-plugin validateSeasonReset/resetSeasonData bridge. World targets belong to ValkyriaWorlds. After other targets complete, Seasons persists WAITING_FOR_WORLDS and requests shutdown. Run the Worlds JAR offline with `java -jar plugins/ValkyriaWorlds_1.21.11-26.3.jar . season-restore`, then restart using the guarded launcher. Run `/season reset preview` and `/season reset confirm` again to validate the season-bound receipt before `/season start`. Core economy scope and Warps classifications require explicit configuration. All handlers and the full workflow require live integration tests. Do not use on production data until tested.
