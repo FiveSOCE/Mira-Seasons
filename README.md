@@ -1,10 +1,17 @@
 # ValkyriaSeasons
 
-Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.0, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
+Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.1, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
 
-## Downloads
-[Modern build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
-[Historical Paper 1.18.2 release](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/dev-1.18.2/MiraSeasons_1.18.2.jar)
+## Downloads and compatibility
+
+| Server target | Java | Final JAR name | Download |
+| --- | --- | --- | --- |
+| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
+
+**Build status:** Passed ([CI run 47098300907](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47098300907)), source `79efdcf14a4c28b26be3feed78c760c181d825bc`. Published JAR SHA-256: `1dfc0b98d668ac4a7ff5c7942d49a505acf5d171ae0332901cb515d50048a370`. Live integration testing remains outstanding.
+
+[All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
+
 
 ## Commands
 - /season: current season
@@ -19,12 +26,12 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.0, Pape
 Permission: valkyriaseasons.admin (OP). Confirmation is intentionally console-only because maintenance disconnects all players.
 
 ## Reset contract
-Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManager. The fixed enum identifies the allowed owner and target. Missing or duplicate handlers block reset. Handlers must be idempotent, validate before execution, persist their own data and never access protected data. Completed targets are journalled. Restart during reset keeps maintenance active; retry requires a fresh preview.
+Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManager or expose the narrow validateSeasonReset/resetSeasonData bridge. The fixed enum identifies the allowed owner and target. Missing or duplicate handlers block reset. Handlers must be idempotent, validate before execution, persist their own data and never access protected data. Completed targets are journalled. Restart during reset keeps maintenance active; retry requires a fresh preview.
 
 No arbitrary directory deletion, wildcard targets or command execution. LuckPerms, ranks, entitlements, ResetVault, cosmetics, tags, punishments, reports, staff permissions, configurations, lifetime statistics and season history are excluded. These protections are architectural, not an OS sandbox.
 
 ## Development status
-Coordinator and API implemented; actual owning-plugin handlers are NOT implemented yet. No world deletion or economy reset code is included. All missing handlers block the reset, so this build is not ready for production season transitions. Standings snapshots, automatic winner selection, admin GUI and world preparation remain outstanding. Runtime tests required.
+Coordinator and all 17 owning-plugin reset targets implemented at source level. Modern compilation and release publication passed. Full live integration testing, including the offline world restore workflow, remains outstanding. Standings snapshots, automatic winner selection and admin GUI are not fully implemented. Not approved for production resets.
 
 The existing lifecycle events and Core service retain their legacy Java API types for compatibility. Placeholder identifier: valkyriaseasons.
 
@@ -32,7 +39,6 @@ The existing lifecycle events and Core service retain their legacy Java API type
 
 The coordinator recognizes the narrow owning-plugin validateSeasonReset/resetSeasonData bridge. World targets belong to ValkyriaWorlds. After other targets complete, Seasons persists WAITING_FOR_WORLDS and requests shutdown. Run the Worlds JAR offline with `java -jar plugins/ValkyriaWorlds_1.21.11-26.3.jar . season-restore`, then restart using the guarded launcher. Run `/season reset preview` and `/season reset confirm` again to validate the season-bound receipt before `/season start`. Core economy scope and Warps classifications require explicit configuration. All handlers and the full workflow require live integration tests. Do not use on production data until tested.
 
-[Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar)
 
 ## Seasons integration verification (modern build)
 
