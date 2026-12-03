@@ -23,6 +23,8 @@ public final class ResetCoordinator implements Listener {
  private final EnumSet<Target> completed=EnumSet.noneOf(Target.class);
  private String failure="";
  private boolean previewed;
+ private Set<String> previewWorldIds=Set.of();
+ private Set<String> pinnedWorldIds=Set.of();
  private final String bootId=UUID.randomUUID().toString();
  private String worldMode="";
  private String manualWaitBoot="";
@@ -49,6 +51,7 @@ public final class ResetCoordinator implements Listener {
    worldMode=y.getString("world-mode","");
    manualWaitBoot=y.getString("manual-wait-boot","");
    manualWorldsConfirmed=y.getBoolean("manual-worlds-confirmed",false);
+   pinnedWorldIds=Set.copyOf(y.getStringList("seasonal-world-ids"));
    if(worldMode.isBlank()&&maintenance()){
     // Never silently switch an already-started legacy reset to manual.
     worldMode=(phase==Phase.MAINTENANCE&&completed.isEmpty())?configuredMode():"automatic";
@@ -64,7 +67,7 @@ public final class ResetCoordinator implements Listener {
  }
  private void persist(){
   YamlConfiguration y=new YamlConfiguration();y.set("phase",phase.name());y.set("season",season);
-  y.set("completed",completed.stream().map(Enum::name).toList());y.set("failure",failure);y.set("owns-core-maintenance",ownsMaintenance);y.set("world-mode",worldMode);y.set("manual-wait-boot",manualWaitBoot);y.set("manual-worlds-confirmed",manualWorldsConfirmed);
+  y.set("completed",completed.stream().map(Enum::name).toList());y.set("failure",failure);y.set("owns-core-maintenance",ownsMaintenance);y.set("world-mode",worldMode);y.set("manual-wait-boot",manualWaitBoot);y.set("manual-worlds-confirmed",manualWorldsConfirmed);y.set("seasonal-world-ids",pinnedWorldIds.stream().sorted().toList());
   try{AtomicYaml.save(y,stateFile);}catch(IOException e){phase=Phase.FAILED;throw new IllegalStateException("Cannot persist reset journal",e);}
  }
  public boolean maintenance(){return phase==Phase.MAINTENANCE||phase==Phase.RESETTING||phase==Phase.WAITING_FOR_WORLDS||phase==Phase.FAILED||phase==Phase.PREPARED;}
@@ -94,7 +97,7 @@ public final class ResetCoordinator implements Listener {
  public void ended(String id){
   if(id.equals(season)&&maintenance()){ensureCoreMaintenance();return;}
   if(maintenance())throw new IllegalStateException("Another reset is already pending");
-  worldMode=configuredMode();manualWaitBoot="";manualWorldsConfirmed=false;
+  worldMode=configuredMode();manualWaitBoot="";manualWorldsConfirmed=false;pinnedWorldIds=Set.of();
   season=id;phase=Phase.MAINTENANCE;completed.clear();failure="";previewed=false;persist();
   ensureCoreMaintenance();writeGuide();
  }
@@ -108,6 +111,67 @@ public final class ResetCoordinator implements Listener {
   if(!coreMaintenance.enabled())e.disallow(PlayerLoginEvent.Result.KICK_OTHER,"Season maintenance is being restored.");
  }
  private static boolean world(Target t){return t==Target.OVERWORLD||t==Target.NETHER||t==Target.END;}
+ public Set<String> seasonalWorldIds(String id){
+  if(!maintenance()||!season.equals(id))throw new IllegalStateException("No matching pending season");
+  List<String> names;
+  List<String> protectedNames=new ArrayList<>(plugin.getConfig().getStringList("world-reset.protected-worlds"));
+  if(manual())names=plugin.getConfig().getStringList("world-reset.seasonal-worlds");
+  else{
+   Plugin owner=worlds();
+   if(!(owner instanceof JavaPlugin w))throw new IllegalStateException("Invalid Worlds plugin");
+   names=w.getConfig().getStringList("worlds");
+   protectedNames.addAll(w.getConfig().getStringList("protected-worlds"));
+  }
+  if(names.isEmpty()||new HashSet<>(names).size()!=names.size())throw new IllegalStateException("Configure explicit unique world-reset.seasonal-worlds in ValkyriaSeasons/config.yml (manual mode), or Worlds targets (automatic mode)");
+  Set<String> ids=new HashSet<>();
+  EnumSet<World.Environment> envs=EnumSet.noneOf(World.Environment.class);
+  java.nio.file.Path container=Bukkit.getWorldContainer().toPath().toAbsolutePath().normalize();
+  for(String name:names){
+   if(name==null||name.isBlank())throw new IllegalStateException("Blank seasonal world selector");
+   List<World> matches=new ArrayList<>();
+   for(World w:Bukkit.getWorlds()){
+    boolean match=w.getName().equals(name)||w.getUID().toString().equals(name);
+    if(!manual()&&name.matches("[A-Za-z0-9_-]{1,64}")){
+     java.nio.file.Path folder=w.getWorldFolder().toPath().toAbsolutePath().normalize();
+     match=match||folder.startsWith(container.resolve(name));
+    }
+    if(match)matches.add(w);
+   }
+   if(matches.isEmpty())throw new IllegalStateException("Seasonal world not loaded: "+name);
+   for(World w:matches){
+    if(protectedNames.stream().anyMatch(n->n.equalsIgnoreCase(w.getName())||n.equalsIgnoreCase(w.getUID().toString())||n.equalsIgnoreCase(w.getKey().toString())))throw new IllegalStateException("Protected seasonal world: "+w.getName());
+    if(!Set.of(World.Environment.NORMAL,World.Environment.NETHER,World.Environment.THE_END).contains(w.getEnvironment()))throw new IllegalStateException("Unsupported seasonal dimension: "+w.getName());
+    ids.add(w.getUID().toString());envs.add(w.getEnvironment());
+   }
+  }
+  if(!envs.containsAll(EnumSet.of(World.Environment.NORMAL,World.Environment.NETHER,World.Environment.THE_END)))throw new IllegalStateException("Select loaded Overworld, Nether and End explicitly. Use /season worlds to list names and UUIDs.");
+  if(!pinnedWorldIds.isEmpty()&&!pinnedWorldIds.equals(ids))throw new IllegalStateException("Seasonal world scope differs from the pinned reset journal");
+  return Set.copyOf(ids);
+ }
+ private static String cause(Throwable e){
+  while(e.getCause()!=null&&(e instanceof java.lang.reflect.InvocationTargetException||e.getMessage()==null))e=e.getCause();
+  return e.getClass().getSimpleName()+": "+Objects.toString(e.getMessage(),"No details");
+ }
+ private boolean validateAll(CommandSender sender,Map<Target,SeasonResetHandler> handlers){
+  boolean ok=true;
+  if(!Bukkit.getOnlinePlayers().isEmpty()){
+   sender.sendMessage("Disconnect all players before validation.");return false;
+  }
+  try{previewWorldIds=seasonalWorldIds(season);sender.sendMessage("Seasonal world UUID scope: "+previewWorldIds);}
+  catch(Exception e){sender.sendMessage("WORLD SCOPE: BLOCKED - "+cause(e));ok=false;}
+  for(Target t:Target.values()){
+   String label=t+" ("+t.owner()+"): ";
+   if(completed.contains(t)){sender.sendMessage(label+"DONE");continue;}
+   if(manual()&&world(t)){sender.sendMessage(label+"MANUAL RESTORE REQUIRED");continue;}
+   try{
+    SeasonResetHandler h=handlers.get(t);
+    if(h==null)throw new IllegalStateException("Missing handler");
+    h.validate(season);sender.sendMessage(label+"PASS");
+   }catch(Exception e){sender.sendMessage(label+"BLOCKED - "+cause(e));ok=false;}
+  }
+  sender.sendMessage(ok?"Preflight passed. No data changed by validation.":"Preflight blocked. No reset handlers executed.");
+  return ok;
+ }
  private Plugin worlds(){
   Plugin w=Bukkit.getPluginManager().getPlugin("ValkyriaWorlds");
   if(w==null||!w.isEnabled())throw new IllegalStateException("ValkyriaWorlds unavailable");
@@ -154,6 +218,10 @@ public final class ResetCoordinator implements Listener {
  }
  public boolean command(CommandSender s,String[] a){
   String cmd=a[0].toLowerCase(Locale.ROOT);
+  if(cmd.equals("worlds")){
+   for(World w:Bukkit.getWorlds())s.sendMessage(w.getName()+" | "+w.getEnvironment()+" | "+w.getUID()+" | "+w.getWorldFolder());
+   return true;
+  }
   if(cmd.equals("status")){
    s.sendMessage("Season reset: "+phase+" | "+season+" | world mode "+worldMode+" | completed "+completed.size()+"/"+Target.values().length);
    if(!failure.isBlank())s.sendMessage("Failure: "+failure);return true;
@@ -166,18 +234,17 @@ public final class ResetCoordinator implements Listener {
    if(manual()&&phase==Phase.WAITING_FOR_WORLDS){s.sendMessage("Manual map restoration pending. Follow RESET-GUIDE.txt, restart, then /season reset worlds confirm "+season);return true;}
    Map<Target,SeasonResetHandler> handlers=handlers();
    if(a[1].equalsIgnoreCase("preview")){
-    for(Target t:Target.values())s.sendMessage(t+" ("+t.owner()+"): "+(completed.contains(t)?"DONE":manual()&&world(t)?"MANUAL RESTORE REQUIRED":handlers.containsKey(t)?"READY TO VALIDATE":"MISSING HANDLER"));
-    previewed=true;return true;
+    previewed=validateAll(s,handlers);return true;
    }
    if(!a[1].equalsIgnoreCase("confirm")||!previewed){s.sendMessage("Run /season reset preview first.");return true;}
    previewed=false;
    if(!(s instanceof org.bukkit.command.ConsoleCommandSender)){s.sendMessage("Run confirmation from the server console during maintenance.");return true;}
    if(!Bukkit.getOnlinePlayers().isEmpty()){s.sendMessage("All players, including maintenance bypass users, must disconnect before confirmation. Run preview again when empty.");return true;}
    ensureCoreMaintenance();
-   for(Target t:Target.values())if(!completed.contains(t)&&!(manual()&&world(t))){
-    if(!handlers.containsKey(t))throw new IllegalStateException("Missing handler: "+t);
-    handlers.get(t).validate(season);
-   }
+   Set<String> previouslyPreviewed=previewWorldIds;
+   if(!validateAll(s,handlers))return true;
+   if(!previouslyPreviewed.equals(previewWorldIds)){s.sendMessage("World scope changed; run a fresh preview.");return true;}
+   pinnedWorldIds=previewWorldIds;
    phase=Phase.RESETTING;failure="";persist();
    for(Target t:Target.values())if(!completed.contains(t)){
     if(world(t)&&manual()){
@@ -190,12 +257,12 @@ public final class ResetCoordinator implements Listener {
      s.sendMessage("World restoration requested. Run the offline helper season-restore after shutdown; restart and repeat preview/confirm.");
      return true;
     }
-    handlers.get(t).reset(season);
+    try{handlers.get(t).reset(season);}catch(Exception e){throw new IllegalStateException(t+" ("+t.owner()+"): "+cause(e),e);}
     completed.add(t);persist();
    }
    phase=Phase.PREPARED;persist();s.sendMessage("Season reset completed. Use /season start <id> <duration>.");
   }catch(Exception e){
-   phase=Phase.FAILED;failure=e.toString();
+   phase=Phase.FAILED;failure=cause(e);
    try{persist();}catch(Exception ignored){}
    plugin.getLogger().log(java.util.logging.Level.SEVERE,"Season reset blocked",e);s.sendMessage("Reset blocked: "+failure);
   }

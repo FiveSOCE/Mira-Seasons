@@ -1,14 +1,14 @@
 # ValkyriaSeasons
 
-Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.0, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
+Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.1 source, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
 
 ## Downloads and compatibility
 
 | Server target | Java | Final JAR name | Download |
 | --- | --- | --- | --- |
-| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download v0.3.0 JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
+| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download published v0.3.0 JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** v0.3.0 passed ([CI run 47132052224](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47132052224)), source `9afa486bceba3fb71b154bf993ae4b847e2d155d`. Both compatibility jobs and release publication passed. Published JAR SHA-256: `2fdd622da22c3a3c8507b69d2e7770648da16f2e6378744fdb216f6492257d6f`. Live startup stopper and seasonal reset testing remain outstanding.
+**Build status:** v0.3.1 source pending CI; download remains the previous published build.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -20,7 +20,8 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.0, Pape
 - /season winner <name>: record a winner before end
 - /season history: archive
 - /season status: reset journal
-- /season reset preview: show fixed target list and handler availability
+- /season worlds: list loaded world names, environments, UUIDs and storage paths
+- /season reset preview: read-only validation of all required handlers, with specific errors; confirmation requires a successful preview
 - /season reset confirm: console only; all required automated handlers must validate before any reset
 - /season reset worlds confirm <ended-season-id>: console only; manual mode, after a restart, attests map restoration
 
@@ -46,7 +47,7 @@ ValkyriaSeasons generates `plugins/ValkyriaSeasons/season-setup.properties` and 
 
 ## Integrated reset workflow
 
-Default `world-reset.mode: manual` supports managed hosts without a system terminal. At season end the plugin prints a guide in the console and writes `plugins/ValkyriaSeasons/RESET-GUIDE.txt`. Run preview and confirm from console; all 14 non-world targets must complete. The journal then records WAITING_FOR_WORLDS; no players may join. Stop the server, restore the intended map data using the file manager while preserving current player records and permanent data, restart, and run `/season reset worlds confirm <ended-season-id>` from console. This is an operator attestation, not independent proof of restoration. Inspect maps before starting the next season. The reset mode is pinned in the journal. Existing pending legacy automatic resets remain automatic.
+Default `world-reset.mode: manual` supports managed hosts without a system terminal. In manual mode configure `world-reset.seasonal-worlds` with exact loaded Bukkit world names or UUIDs from `/season worlds` (Overworld, Nether and End); list permanent worlds under `world-reset.protected-worlds`. The validated UUID scope is pinned before reset and shared with ValkyriaSpawners v0.1.17+. No world-plugin dependency in manual mode. A failed preview does not execute resets. Confirmation repeats validation and rejects changed scope. At season end the plugin prints a guide in the console and writes `plugins/ValkyriaSeasons/RESET-GUIDE.txt`. Run preview and confirm from console; all 14 non-world targets must complete. The journal then records WAITING_FOR_WORLDS; no players may join. Stop the server, restore the intended map data using the file manager while preserving current player records and permanent data, restart, and run `/season reset worlds confirm <ended-season-id>` from console. This is an operator attestation, not independent proof of restoration. Inspect maps before starting the next season. The reset mode is pinned in the journal. Existing pending legacy automatic resets remain automatic.
 
 Optional `world-reset.mode: automatic` retains ValkyriaWorlds integration. After shutdown run the offline helper `java -jar plugins/ValkyriaWorlds_1.21.11-26.3.jar . season-restore`, restart with the guarded launcher, then repeat preview/confirm to validate the receipt. Core economy scope and Warps classifications require explicit configuration. Full live tests remain outstanding.
 

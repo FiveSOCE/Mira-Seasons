@@ -56,6 +56,11 @@ public class MiraSeasonsPlugin extends JavaPlugin {
         getLogger().info("ValkyriaSeasons v" + getDescription().getVersion() + " enabled.");
     }
 
+    public Set<String> seasonalWorldIds(String season){
+        if(resets==null)throw new IllegalStateException("Seasons unavailable");
+        return resets.seasonalWorldIds(season);
+    }
+
     @Override
     public void onDisable() {
         if (seasons != null) seasons.save();
@@ -176,7 +181,7 @@ public class MiraSeasonsPlugin extends JavaPlugin {
             return List.of();
         }
         if (args.length == 1) {
-            return complete(args[0], List.of("start", "end", "winner", "list", "history", "status", "reset", "reload"));
+            return complete(args[0], List.of("start", "end", "winner", "list", "history", "status", "reset", "worlds", "reload"));
         }
         if (seasons == null) return List.of();
         if (args.length == 2 && args[0].equalsIgnoreCase("reset")) return complete(args[1],List.of("preview","confirm","worlds"));

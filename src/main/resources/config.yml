@@ -6,3 +6,6 @@ messages:
 # Mode is pinned to the ended season until its reset is complete.
 world-reset:
   mode: manual
+  # Exact loaded Bukkit world names or UUIDs. Run /season worlds to list them.
+  seasonal-worlds: []
+  protected-worlds: []
