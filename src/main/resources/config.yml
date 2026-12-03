@@ -1,3 +1,8 @@
 # ValkyriaSeasons configuration. Reset targets are code-defined, not arbitrary paths.
 messages:
   prefix: '&5&lValkyria &8>> &r'
+
+# Manual works on managed hosts; automatic requires the ValkyriaWorlds offline helper.
+# Mode is pinned to the ended season until its reset is complete.
+world-reset:
+  mode: manual

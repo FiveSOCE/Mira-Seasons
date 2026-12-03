@@ -1,6 +1,6 @@
 # ValkyriaSeasons
 
-Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
+Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.0 source, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
 
 ## Downloads and compatibility
 
@@ -8,7 +8,7 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2, Pape
 | --- | --- | --- | --- |
 | **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** v0.2.2 passed ([CI run 47118719603](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47118719603)), source `e889795c82786792ce3c8ef2c920e092701aed05`. Published JAR SHA-256: `ab7441e35249902b4ffc2e251610d98d637b6f5dbbef8ff9f7a1f5424b6ec73f`. In-game maintenance and reset testing remain outstanding.
+**Build status:** v0.3.0 manual reset and setup acknowledgement pending CI; download is the previous published version until successful publication.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -21,7 +21,8 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2, Pape
 - /season history: archive
 - /season status: reset journal
 - /season reset preview: show fixed target list and handler availability
-- /season reset confirm: console only; all handlers must validate before any reset
+- /season reset confirm: console only; all required automated handlers must validate before any reset
+- /season reset worlds confirm <ended-season-id>: console only; manual mode, after a restart, attests map restoration
 
 Permission: valkyriaseasons.admin (OP). Confirmation is console-only and requires an empty server, including maintenance bypass users.
 
@@ -30,7 +31,7 @@ Permission: valkyriaseasons.admin (OP). Confirmation is console-only and require
 Season end (manual or automatic) activates ValkyriaCore maintenance and its configured MOTD. Core kicks all connected players once; users with Core's configured bypass permission (default `miracore.maintenance.bypass`, OP by default) may rejoin during ordinary season maintenance and after preparation. During reset, offline world restoration or failed-reset recovery, all logins remain blocked. Disconnect bypass users before console reset confirmation. Starting the next season releases only maintenance owned by Seasons, not independently enabled maintenance. If Core maintenance is manually disabled while a season reset is pending, Seasons restores it. Existing Core maintenance schedules are cleared when Seasons takes ownership.
 
 ## Reset contract
-Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManager or expose the narrow validateSeasonReset/resetSeasonData bridge. The fixed enum identifies the allowed owner and target. Missing or duplicate handlers block reset. Handlers must be idempotent, validate before execution, persist their own data and never access protected data. Completed targets are journalled. Restart during reset keeps maintenance active; retry requires a fresh preview.
+Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManager or expose the narrow validateSeasonReset/resetSeasonData bridge. The fixed enum identifies the allowed owner and target. Missing or duplicate required automated handlers block reset. In manual mode the three world targets are operator-attested, not executed by a handler. Handlers must be idempotent, validate before execution, persist their own data and never access protected data. Completed targets are journalled. Restart during reset keeps maintenance active; retry requires a fresh preview.
 
 No arbitrary directory deletion, wildcard targets or command execution. LuckPerms, ranks, entitlements, ResetVault, cosmetics, tags, punishments, reports, staff permissions, configurations, lifetime statistics and season history are excluded. These protections are architectural, not an OS sandbox.
 
@@ -39,13 +40,18 @@ Coordinator and all 17 owning-plugin reset targets implemented at source level. 
 
 The existing lifecycle events and Core service retain their legacy Java API types for compatibility. Placeholder identifier: valkyriaseasons.
 
+## Required first-start setup
+
+ValkyriaSeasons generates `plugins/ValkyriaSeasons/season-setup.properties` and requests server shutdown unless `setup-version=1` and `accepted=true`. This is independent of config.yml and the Minecraft EULA. Complete the documented backup, pristine map, permanent data and staging requirements before accepting. The plugin denies login and does not initialize its season services while unaccepted. Paper may have loaded worlds and other plugins before the shutdown request.
+
 ## Integrated reset workflow
 
-The coordinator recognizes the narrow owning-plugin validateSeasonReset/resetSeasonData bridge. World targets belong to ValkyriaWorlds. After other targets complete, Seasons persists WAITING_FOR_WORLDS and requests shutdown. Run the Worlds JAR offline with `java -jar plugins/ValkyriaWorlds_1.21.11-26.3.jar . season-restore`, then restart using the guarded launcher. Run `/season reset preview` and `/season reset confirm` again to validate the season-bound receipt before `/season start`. Core economy scope and Warps classifications require explicit configuration. All handlers and the full workflow require live integration tests. Do not use on production data until tested.
+Default `world-reset.mode: manual` supports managed hosts without a system terminal. At season end the plugin prints a guide in the console and writes `plugins/ValkyriaSeasons/RESET-GUIDE.txt`. Run preview and confirm from console; all 14 non-world targets must complete. The journal then records WAITING_FOR_WORLDS; no players may join. Stop the server, restore the intended map data using the file manager while preserving current player records and permanent data, restart, and run `/season reset worlds confirm <ended-season-id>` from console. This is an operator attestation, not independent proof of restoration. Inspect maps before starting the next season. The reset mode is pinned in the journal. Existing pending legacy automatic resets remain automatic.
 
+Optional `world-reset.mode: automatic` retains ValkyriaWorlds integration. After shutdown run the offline helper `java -jar plugins/ValkyriaWorlds_1.21.11-26.3.jar . season-restore`, restart with the guarded launcher, then repeat preview/confirm to validate the receipt. Core economy scope and Warps classifications require explicit configuration. Full live tests remain outstanding.
 
 ## Seasons integration verification (modern build)
 
-v0.2.2 compiles against Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
+v0.3.0 targets Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
 
 Use only on a disposable staging server until full integration testing passes.

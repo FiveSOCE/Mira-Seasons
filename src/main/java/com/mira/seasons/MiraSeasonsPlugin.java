@@ -30,6 +30,16 @@ public class MiraSeasonsPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        if (!com.valkyria.seasons.SeasonSetup.accepted(this)) {
+            getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener(){
+                @org.bukkit.event.EventHandler(priority=org.bukkit.event.EventPriority.HIGHEST)
+                public void login(org.bukkit.event.player.PlayerLoginEvent e){
+                    e.disallow(org.bukkit.event.player.PlayerLoginEvent.Result.KICK_OTHER,"ValkyriaSeasons setup acknowledgement required.");
+                }
+            },this);
+            Bukkit.shutdown();
+            return;
+        }
         saveDefaultConfig();
         core = MiraCoreProvider.require();
         resets = new com.valkyria.seasons.ResetCoordinator(this, core.maintenance());
@@ -58,6 +68,7 @@ public class MiraSeasonsPlugin extends JavaPlugin {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+        if (resets == null || seasons == null) {sender.sendMessage("ValkyriaSeasons setup acknowledgement required.");return true;}
         if (command.getName().equalsIgnoreCase("season") && args.length == 0) {
             Season current = seasons.current().orElse(null);
             if (current == null) {
@@ -167,6 +178,9 @@ public class MiraSeasonsPlugin extends JavaPlugin {
         if (args.length == 1) {
             return complete(args[0], List.of("start", "end", "winner", "list", "history", "status", "reset", "reload"));
         }
+        if (seasons == null) return List.of();
+        if (args.length == 2 && args[0].equalsIgnoreCase("reset")) return complete(args[1],List.of("preview","confirm","worlds"));
+        if (args.length == 3 && args[0].equalsIgnoreCase("reset") && args[1].equalsIgnoreCase("worlds")) return complete(args[2],List.of("confirm"));
         if (args.length == 2 && args[0].equalsIgnoreCase("end")) {
             return complete(args[1], seasons.all().stream().filter(Season::active).map(Season::id).toList());
         }
