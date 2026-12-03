@@ -1,6 +1,6 @@
 # ValkyriaSeasons
 
-Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2 source, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
+Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2, Paper 1.21.11–26.3. Requires ValkyriaCore; PlaceholderAPI optional.
 
 ## Downloads and compatibility
 
@@ -8,7 +8,7 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.2.2 sourc
 | --- | --- | --- | --- |
 | **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** v0.2.2 maintenance integration pending CI verification; download remains the last published build until CI succeeds.
+**Build status:** v0.2.2 passed ([CI run 47118719603](https://github.com/FiveSOCE/Valkyria-Seasons/actions/runs/47118719603)), source `e889795c82786792ce3c8ef2c920e092701aed05`. Published JAR SHA-256: `ab7441e35249902b4ffc2e251610d98d637b6f5dbbef8ff9f7a1f5424b6ec73f`. In-game maintenance and reset testing remain outstanding.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -46,6 +46,6 @@ The coordinator recognizes the narrow owning-plugin validateSeasonReset/resetSea
 
 ## Seasons integration verification (modern build)
 
-v0.2.1 compiles against Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
+v0.2.2 compiles against Core v0.6.2 with pinned SHA-256. All 17 target bridges are implemented at source level; full live reset validation remains outstanding.
 
 Use only on a disposable staging server until full integration testing passes.
