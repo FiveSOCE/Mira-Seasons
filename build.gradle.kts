@@ -3,8 +3,8 @@ import java.security.MessageDigest
 
 plugins { java }
 
-group = "com.mira"
-version = "0.1.2"
+group = "com.valkyria"
+version = "0.2.0"
 
 repositories {
     mavenCentral()
@@ -13,7 +13,7 @@ repositories {
 }
 
 val miraCoreVersion = "0.2.0"
-val miraCoreSha256 = "66433a266a76088d2a2de90ac1beb1a5a183c26891ee8f394827b47830195b03"
+val miraCoreSha256 = "a5d69d19c669a691bdef04738bb38b77b140336fc1b1e2bbebca7e37e9e468ce"
 val miraCoreJar = layout.projectDirectory.file("libs/MiraCore-$miraCoreVersion.jar").asFile
 
 fun sha256(file: File): String {
@@ -25,7 +25,7 @@ val downloadMiraCore by tasks.registering {
     doLast {
         if (miraCoreJar.exists() && sha256(miraCoreJar) == miraCoreSha256) return@doLast
         miraCoreJar.parentFile.mkdirs()
-        URI("https://github.com/FiveSOCE/MIra-core/releases/download/v$miraCoreVersion/MiraCore-$miraCoreVersion.jar").toURL().openStream().use { input ->
+        URI("https://github.com/FiveSOCE/Valkyria-Core/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaCore_1.21.11-26.3.jar").toURL().openStream().use { input ->
             miraCoreJar.outputStream().use { output -> input.copyTo(output) }
         }
         check(sha256(miraCoreJar) == miraCoreSha256) { "Downloaded MiraCore JAR failed SHA-256 verification" }
@@ -50,7 +50,7 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(bytecodeJavaVersion.get())
 }
 
-tasks.jar { archiveFileName.set("MiraSeasons-${project.version}.jar") }
+tasks.jar { archiveFileName.set("ValkyriaSeasons_1.21.11-26.3.jar") }
 
 tasks.processResources {
     filesMatching("plugin.yml") { expand("version" to project.version) }

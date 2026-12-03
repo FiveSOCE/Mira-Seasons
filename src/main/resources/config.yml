@@ -1,5 +1,3 @@
-# MiraSeasons configuration
-# Season state is stored in plugins/MiraSeasons/seasons.yml.
-
+# ValkyriaSeasons configuration. Reset targets are code-defined, not arbitrary paths.
 messages:
-  prefix: '&5&lMira &8>> &r'
+  prefix: '&5&lValkyria &8>> &r'

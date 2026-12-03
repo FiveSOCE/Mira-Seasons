@@ -1,1 +1,1 @@
-rootProject.name = "MiraSeasons"
+rootProject.name = "ValkyriaSeasons"

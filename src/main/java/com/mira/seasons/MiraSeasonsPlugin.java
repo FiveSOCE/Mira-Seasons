@@ -22,25 +22,28 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.*;
 
-public final class MiraSeasonsPlugin extends JavaPlugin {
-    private static final String PREFIX = "&5&lMira &8>> &r";
+public class MiraSeasonsPlugin extends JavaPlugin {
+    private static final String PREFIX = "&5&lValkyria &8>> &r";
     private MiraCore core;
     private SeasonService seasons;
+    private com.valkyria.seasons.ResetCoordinator resets;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         core = MiraCoreProvider.require();
+        resets = new com.valkyria.seasons.ResetCoordinator(this);
         seasons = new SeasonService(this);
+        if(seasons.current().isEmpty() && !seasons.all().isEmpty()) resets.ended(seasons.all().getFirst().id());
         getServer().getServicesManager().register(MiraSeasonsApi.class, seasons, this, ServicePriority.Normal);
-        core.modules().register(this, "MiraSeasons");
+        core.modules().register(this, "ValkyriaSeasons");
         core.services().register(MiraSeasonsApi.class, seasons);
         core.modules().setHealth(this, ModuleHealth.HEALTHY,
                 "Authoritative season lifecycle, archive, winner milestones and placeholders ready");
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) new SeasonPlaceholders(this).register();
         Objects.requireNonNull(getCommand("season")).setExecutor(this);
-        Objects.requireNonNull(getCommand("mseason")).setExecutor(this);
-        getLogger().info("MiraSeasons v" + getDescription().getVersion() + " enabled.");
+        Objects.requireNonNull(getCommand("valkyriaseason")).setExecutor(this);
+        getLogger().info("ValkyriaSeasons v" + getDescription().getVersion() + " enabled.");
     }
 
     @Override
@@ -55,7 +58,7 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (command.getName().equalsIgnoreCase("season")) {
+        if (command.getName().equalsIgnoreCase("season") && args.length == 0) {
             Season current = seasons.current().orElse(null);
             if (current == null) {
                 msg(sender, "&7No season is currently active.");
@@ -68,21 +71,23 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
             return true;
         }
 
-        if (!sender.hasPermission("miraseasons.admin")) {
+        if (!sender.hasPermission("valkyriaseasons.admin")) {
             msg(sender, "&cYou do not have permission.");
             return true;
         }
         if (args.length == 0) {
-            msg(sender, "&e/mseason start <id> <duration> [display name]");
-            msg(sender, "&e/mseason end [id]");
-            msg(sender, "&e/mseason winner <name>");
-            msg(sender, "&e/mseason list");
-            msg(sender, "&e/mseason reload");
+            msg(sender, "&e/season start <id> <duration> [display name]");
+            msg(sender, "&e/season end [id]");
+            msg(sender, "&e/season winner <name>");
+            msg(sender, "&e/season list");
+            msg(sender, "&e/season reload");
             return true;
         }
 
+        if (resets.command(sender,args)) return true;
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "start" -> {
+                if (seasons.current().isPresent() || !resets.canStart()) {msg(sender,"&cEnd the active season and complete the reset before starting another.");return true;}
                 if (args.length < 3) return false;
                 if (!args[1].matches("[A-Za-z0-9_-]{1,48}")) {
                     msg(sender, "&cSeason IDs may only contain letters, numbers, underscores and hyphens.");
@@ -99,7 +104,8 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
                 }
                 String name = args.length >= 4 ? String.join(" ", Arrays.copyOfRange(args, 3, args.length)) : args[1];
                 Season season = seasons.start(args[1], name, duration);
-                core.audit().record("MiraSeasons", "SEASON_STARTED",
+                resets.started();
+                core.audit().record("ValkyriaSeasons", "SEASON_STARTED",
                         sender instanceof org.bukkit.entity.Player player ? player.getUniqueId() : null,
                         sender.getName(), season.id(), "Started season",
                         Map.of("name", season.name(), "endsAt", Long.toString(season.endsAt())));
@@ -110,7 +116,7 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
                 if (ended == null) {
                     msg(sender, "&cNo matching active season.");
                 } else {
-                    core.audit().record("MiraSeasons", "SEASON_ENDED",
+                    core.audit().record("ValkyriaSeasons", "SEASON_ENDED",
                             sender instanceof org.bukkit.entity.Player player ? player.getUniqueId() : null,
                             sender.getName(), ended.id(), "Ended season", Map.of("name", ended.name()));
                     broadcast("&6&lSeason Ended &8» &f" + ended.name());
@@ -128,23 +134,24 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
                 OfflinePlayer winner = Bukkit.getOfflinePlayer(winnerName);
                 if (winner.isOnline() || winner.hasPlayedBefore()) {
                     core.milestones().award(winner.getUniqueId(), "season." + current.id() + ".champion",
-                            "MiraSeasons", Map.of("season", current.id(), "seasonName", current.name()));
+                            "ValkyriaSeasons", Map.of("season", current.id(), "seasonName", current.name()));
                 }
-                core.audit().record("MiraSeasons", "SEASON_WINNER_RECORDED",
+                core.audit().record("ValkyriaSeasons", "SEASON_WINNER_RECORDED",
                         sender instanceof org.bukkit.entity.Player player ? player.getUniqueId() : null,
                         sender.getName(), current.id(), "Recorded season winner",
                         Map.of("winner", winnerName));
                 msg(sender, "&aSeason winner recorded.");
             }
-            case "list" -> {
-                msg(sender, "&6Mira Seasons");
+            case "list", "history" -> {
+                msg(sender, "&6Valkyria Seasons");
                 for (Season season : seasons.all()) {
                     msg(sender, (season.active() ? "&a" : "&7") + season.id() + " &8- &f" + season.name() + (season.active() ? " &aACTIVE" : ""));
                 }
             }
             case "reload" -> {
+                if(resets.maintenance()){msg(sender,"&cReload disabled during maintenance.");return true;}
                 seasons.load();
-                msg(sender, "&aMiraSeasons reloaded.");
+                msg(sender, "&aValkyriaSeasons reloaded.");
             }
             default -> msg(sender, "&cUnknown subcommand.");
         }
@@ -154,11 +161,11 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                       @NotNull String alias, @NotNull String[] args) {
-        if (!command.getName().equalsIgnoreCase("mseason") || !sender.hasPermission("miraseasons.admin")) {
+        if (!sender.hasPermission("valkyriaseasons.admin")) {
             return List.of();
         }
         if (args.length == 1) {
-            return complete(args[0], List.of("start", "end", "winner", "list", "reload"));
+            return complete(args[0], List.of("start", "end", "winner", "list", "history", "status", "reset", "reload"));
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("end")) {
             return complete(args[1], seasons.all().stream().filter(Season::active).map(Season::id).toList());
@@ -205,7 +212,7 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
                 case 'm' -> Duration.ofMinutes(n).toMillis();
                 case 'h' -> Duration.ofHours(n).toMillis();
                 case 'd' -> Duration.ofDays(n).toMillis();
-                case 'w' -> Duration.ofDays(n * 7).toMillis();
+                case 'w' -> Duration.ofDays(Math.multiplyExact(n,7)).toMillis();
                 default -> -1;
             };
         } catch (RuntimeException e) { return -1; }
@@ -242,15 +249,15 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
             var root = data.getConfigurationSection("seasons");
             if (root != null) for (String id : root.getKeys(false)) {
                 String p = "seasons." + id;
-                records.put(id.toLowerCase(Locale.ROOT), new Season(id, data.getString(p + ".name", id), data.getLong(p + ".starts-at"), data.getLong(p + ".ends-at"), data.getBoolean(p + ".active"), new ArrayList<>(data.getStringList(p + ".winners"))));
+                records.put(id.toLowerCase(Locale.ROOT), new Season(id, data.getString(p + ".name", id), data.getLong(p + ".starts-at"), data.getLong(p + ".ends-at"), data.getBoolean(p + ".active"), List.copyOf(data.getStringList(p + ".winners"))));
             }
             expireIfNeeded();
         }
 
         synchronized Season start(String id, String name, long durationMillis) {
-            current().ifPresent(existing -> end(existing.id(), MiraSeasonEndedEvent.Reason.REPLACED));
+            if(current().isPresent()) throw new IllegalStateException("Season already active");
             long now = System.currentTimeMillis();
-            Season season = new Season(id, name, now, now + durationMillis, true, new ArrayList<>());
+            Season season = new Season(id, name, now, Math.addExact(now,durationMillis), true, List.of());
             records.put(id.toLowerCase(Locale.ROOT), season);
             currentId = id;
             save();
@@ -267,7 +274,8 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
             Season target = id == null ? current().orElse(null) : get(id).orElse(null);
             if (target == null || !target.active()) return Optional.empty();
             Season ended = new Season(target.id(), target.name(), target.startsAt(),
-                    Math.min(System.currentTimeMillis(), target.endsAt()), false, new ArrayList<>(target.winners()));
+                    Math.min(System.currentTimeMillis(), target.endsAt()), false, List.copyOf(target.winners()));
+            plugin.resets.ended(target.id());
             records.put(target.id().toLowerCase(Locale.ROOT), ended);
             if (currentId != null && currentId.equalsIgnoreCase(target.id())) currentId = null;
             save();
@@ -280,7 +288,7 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
             if (cur == null) return false;
             List<String> winners = new ArrayList<>(cur.winners());
             if (winners.stream().noneMatch(w -> w.equalsIgnoreCase(winner))) winners.add(winner);
-            records.put(cur.id().toLowerCase(Locale.ROOT), new Season(cur.id(), cur.name(), cur.startsAt(), cur.endsAt(), true, winners));
+            records.put(cur.id().toLowerCase(Locale.ROOT), new Season(cur.id(), cur.name(), cur.startsAt(), cur.endsAt(), true, List.copyOf(winners)));
             save();
             return true;
         }
@@ -289,7 +297,7 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
             Season cur = currentRaw().orElse(null);
             if (cur != null && cur.endsAt() > 0 && cur.endsAt() <= System.currentTimeMillis()) {
                 end(cur.id(), MiraSeasonEndedEvent.Reason.EXPIRED);
-                plugin.core.audit().record("MiraSeasons", "SEASON_EXPIRED", null, "scheduler",
+                plugin.core.audit().record("ValkyriaSeasons", "SEASON_EXPIRED", null, "scheduler",
                         cur.id(), "Season expired", Map.of("name", cur.name()));
                 plugin.broadcast("&6&lSeason Ended &8» &f" + cur.name());
             }
@@ -313,14 +321,14 @@ public final class MiraSeasonsPlugin extends JavaPlugin {
                 data.set(p + ".active", s.active());
                 data.set(p + ".winners", s.winners());
             }
-            try { data.save(file); } catch (IOException e) { plugin.getLogger().severe("Failed to save seasons.yml: " + e.getMessage()); }
+            try { com.valkyria.seasons.AtomicYaml.save(data,file); } catch (IOException e) { throw new IllegalStateException("Unable to persist seasons",e); }
         }
     }
 
     static final class SeasonPlaceholders extends PlaceholderExpansion {
         private final MiraSeasonsPlugin plugin;
         SeasonPlaceholders(MiraSeasonsPlugin plugin) { this.plugin = plugin; }
-        @Override public @NotNull String getIdentifier() { return "miraseasons"; }
+        @Override public @NotNull String getIdentifier() { return "valkyriaseasons"; }
         @Override public @NotNull String getAuthor() { return "FiveS"; }
         @Override public @NotNull String getVersion() { return plugin.getDescription().getVersion(); }
         @Override public boolean persist() { return true; }

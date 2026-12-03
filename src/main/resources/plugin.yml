@@ -1,17 +1,19 @@
-name: MiraSeasons
+name: ValkyriaSeasons
 version: ${version}
-main: com.mira.seasons.MiraSeasonsPlugin
+main: com.valkyria.seasons.ValkyriaSeasonsPlugin
 api-version: '1.21'
 author: FiveS
-depend: [MiraCore]
+provides: [MiraSeasons]
+depend: [ValkyriaCore]
 softdepend: [PlaceholderAPI]
 commands:
   season:
-    description: View the current Mira season
+    description: View or manage seasons
     usage: /season
-  mseason:
-    description: Manage Mira seasons
-    usage: /mseason <start|end|winner|list|reload>
+  valkyriaseason:
+    description: Manage seasons
+    aliases: [mseason]
+    usage: /valkyriaseason
 permissions:
-  miraseasons.admin:
+  valkyriaseasons.admin:
     default: op
