@@ -4,6 +4,7 @@ import com.valkyria.seasons.api.SeasonResetHandler;
 import com.valkyria.seasons.api.SeasonResetHandler.Target;
 import org.bukkit.*;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;

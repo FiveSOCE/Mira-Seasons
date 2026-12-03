@@ -6,9 +6,9 @@ Season lifecycle and explicit allowlisted reset coordinator. Version 0.3.0 sourc
 
 | Server target | Java | Final JAR name | Download |
 | --- | --- | --- | --- |
-| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download modern JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
+| **Paper 1.21.11–26.3** | Java 21 baseline; Paper 26.3 requires Java 25 | `ValkyriaSeasons_1.21.11-26.3.jar` | [Download published v0.2.2 JAR](https://github.com/FiveSOCE/Valkyria-Seasons/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaSeasons_1.21.11-26.3.jar) |
 
-**Build status:** v0.3.0 manual reset and setup acknowledgement pending CI; download is the previous published version until successful publication.
+**Build status:** v0.3.0 initial CI failed on a missing ConsoleCommandSender import; corrected source awaiting verification. The download currently remains v0.2.2.
 
 [All releases](https://github.com/FiveSOCE/Valkyria-Seasons/releases) · [Build status](https://github.com/FiveSOCE/Valkyria-Seasons/actions)
 
@@ -36,13 +36,13 @@ Each owning plugin must register a SeasonResetHandler with Bukkit ServicesManage
 No arbitrary directory deletion, wildcard targets or command execution. LuckPerms, ranks, entitlements, ResetVault, cosmetics, tags, punishments, reports, staff permissions, configurations, lifetime statistics and season history are excluded. These protections are architectural, not an OS sandbox.
 
 ## Development status
-Coordinator and all 17 owning-plugin reset targets implemented at source level. Modern compilation and release publication passed. Full live integration testing, including the offline world restore workflow, remains outstanding. Standings snapshots, automatic winner selection and admin GUI are not fully implemented. Not approved for production resets.
+Coordinator and all 17 owning-plugin reset targets implemented at source level. Previous v0.2.2 compilation and publication passed; v0.3.0 verification pending. Full live integration testing, including the offline world restore workflow, remains outstanding. Standings snapshots, automatic winner selection and admin GUI are not fully implemented. Not approved for production resets.
 
 The existing lifecycle events and Core service retain their legacy Java API types for compatibility. Placeholder identifier: valkyriaseasons.
 
-## Required first-start setup
+## Required first-start setup (v0.3.0)
 
-ValkyriaSeasons generates `plugins/ValkyriaSeasons/season-setup.properties` and requests server shutdown unless `setup-version=1` and `accepted=true`. This is independent of config.yml and the Minecraft EULA. Complete the documented backup, pristine map, permanent data and staging requirements before accepting. The plugin denies login and does not initialize its season services while unaccepted. Paper may have loaded worlds and other plugins before the shutdown request.
+ValkyriaSeasons generates `plugins/ValkyriaSeasons/season-setup.properties` and requests server shutdown unless `setup-version=1` and `accepted=true`. This is independent of config.yml and the Minecraft EULA. On first startup, read the generated file, complete its requirements, then change `accepted=false` to `accepted=true` and restart manually. The startup stopper applies to existing installations upgrading to v0.3.0 too. Hosts with automatic restart enabled should disable it until setup is complete. Complete the documented backup, pristine map, permanent data and staging requirements before accepting. The plugin denies login and does not initialize its season services while unaccepted. Paper may have loaded worlds and other plugins before the shutdown request.
 
 ## Integrated reset workflow
 
